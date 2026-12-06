@@ -1,37 +1,40 @@
 import {
   AlertTriangle,
   CalendarDays,
-  CheckCircle2,
   Clock,
   Plus,
   RefreshCw,
   Sparkles,
+  Star,
   Ticket,
   Trophy,
   Trash2,
   Users,
   type LucideIcon,
-} from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/contexts/auth-context';
-import { dashboardService } from '@/services/dashboard.service';
-import { gamesService } from '@/services/games.service';
-import { getApiErrorMessage } from '@/services/api';
-import { toast } from 'sonner';
-import { formatDate, formatNumber } from '@/utils/format';
-import { OriginBadge, PaymentStatusBadge } from '@/components/shared/status-badge';
-import type { GameOrigin } from '@/types/api';
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/contexts/auth-context";
+import { dashboardService } from "@/services/dashboard.service";
+import { gamesService } from "@/services/games.service";
+import { getApiErrorMessage } from "@/services/api";
+import { toast } from "sonner";
+import { formatCurrency, formatDate, formatNumber } from "@/utils/format";
+import {
+  OriginBadge,
+  PaymentStatusBadge,
+} from "@/components/shared/status-badge";
+import type { GameOrigin } from "@/types/api";
 
 interface StatCard {
   label: string;
@@ -42,35 +45,35 @@ interface StatCard {
 
 const steps = [
   {
-    title: 'Cadastre-se',
-    description: 'Informe seu CPF, nome completo e confirme a identidade.',
+    title: "Cadastre-se",
+    description: "Informe seu CPF, nome completo e confirme a identidade.",
   },
   {
-    title: 'Crie seu jogo manual',
+    title: "Crie seu jogo manual",
     description:
-      'Cada participante pode criar apenas um jogo com seis numeros.',
+      "Cada participante pode criar apenas um jogo com seis numeros.",
   },
   {
-    title: 'Jogo da IA gerado automaticamente',
+    title: "Jogo da IA gerado automaticamente",
     description:
-      'Ao concluir o jogo manual, a IA gera um jogo adicional com seis numeros.',
+      "Ao concluir o jogo manual, a IA gera um jogo adicional com seis numeros.",
   },
   {
-    title: 'Confirme o pagamento e acompanhe o resultado',
+    title: "Confirme o pagamento e acompanhe o resultado",
     description:
-      'Pague via PIX. A participacao vale apos a confirmacao do administrador.',
+      "Pague via PIX. A participacao vale apos a confirmacao do administrador.",
   },
 ];
 
 function originLabel(origin: GameOrigin): string {
-  return origin === 'AI' ? 'GERADO POR IA' : 'JOGO MANUAL';
+  return origin === "AI" ? "GERADO POR IA" : "JOGO MANUAL";
 }
 
 function hitsLabel(hits: number): string {
-  if (hits === 6) return 'SENA — 6 ACERTOS';
-  if (hits === 5) return 'QUINA — 5 ACERTOS';
-  if (hits === 4) return 'QUADRA — 4 ACERTOS';
-  return `${hits} ACERTO${hits !== 1 ? 'S' : ''}`;
+  if (hits === 6) return "SENA — 6 ACERTOS";
+  if (hits === 5) return "QUINA — 5 ACERTOS";
+  if (hits === 4) return "QUADRA — 4 ACERTOS";
+  return `${hits} ACERTO${hits !== 1 ? "S" : ""}`;
 }
 
 function hitBadge(hits: number | null): React.ReactNode {
@@ -98,7 +101,7 @@ function hitBadge(hits: number | null): React.ReactNode {
   }
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary/20 text-secondary border border-secondary/40 text-xs font-bold uppercase">
-      {hits} ACERTO{hits !== 1 ? 'S' : ''}
+      {hits} ACERTO{hits !== 1 ? "S" : ""}
     </span>
   );
 }
@@ -107,7 +110,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['dashboard', 'me'],
+    queryKey: ["dashboard", "me"],
     queryFn: dashboardService.getMe,
     staleTime: 30_000,
   });
@@ -115,45 +118,45 @@ export function DashboardPage() {
   const stats: StatCard[] = data
     ? [
         {
-          label: 'Participantes no bolão',
-          value: data.totalParticipants,
-          hint: 'Usuários com participação',
+          label: "Participantes",
+          value: data.paidParticipantsCount,
+          hint: "Pagamento confirmado",
           icon: Users,
         },
         {
-          label: 'Combinações registradas',
+          label: "Prêmio por participante",
+          value: data.prizePerParticipant,
+          hint: `R$ 1 bi / ${formatNumber(data.paidParticipantsCount)} pagos`,
+          icon: Star,
+        },
+        {
+          label: "Combinações registradas",
           value: data.totalCombinations,
-          hint: 'Manuais e geradas pela IA',
+          hint: "Manuais e geradas pela IA",
           icon: Ticket,
         },
         {
-          label: 'Meus jogos',
+          label: "Meus jogos",
           value: data.myGamesCount,
-          hint: 'Vinculados a você',
+          hint: "Vinculados a você",
           icon: Ticket,
         },
         {
-          label: 'Pendentes de PIX',
+          label: "Pendentes de PIX",
           value: data.awaitingPayment,
-          hint: 'Aguardando confirmação',
+          hint: "Aguardando confirmação",
           icon: Clock,
-        },
-        {
-          label: 'Prontos para concorrer',
-          value: data.confirmedGames,
-          hint: 'Com pagamento confirmado',
-          icon: CheckCircle2,
         },
       ]
     : [];
 
   async function handleDelete(gameId: string) {
-    if (!window.confirm('Tem certeza que deseja excluir este jogo?')) {
+    if (!window.confirm("Tem certeza que deseja excluir este jogo?")) {
       return;
     }
     try {
       await gamesService.remove(gameId);
-      toast.success('Jogo excluido com sucesso.');
+      toast.success("Jogo excluido com sucesso.");
       void refetch();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -166,7 +169,7 @@ export function DashboardPage() {
         <div>
           <p className="text-sm text-muted-foreground">Bem-vindo de volta</p>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {user?.name ?? 'Participante'}
+            {user?.name ?? "Participante"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Aqui está o resumo das suas participacoes no bolao.
@@ -177,7 +180,7 @@ export function DashboardPage() {
           {data?.canCreateManualGame !== false && (
             <Button
               type="button"
-              onClick={() => navigate('/games/new')}
+              onClick={() => navigate("/games/new")}
               className="self-start sm:self-auto"
             >
               <Plus className="h-4 w-4" />
@@ -191,7 +194,7 @@ export function DashboardPage() {
             disabled={isFetching}
             className="self-start sm:self-auto"
           >
-            <RefreshCw className={isFetching ? 'animate-spin' : undefined} />
+            <RefreshCw className={isFetching ? "animate-spin" : undefined} />
             Atualizar
           </Button>
         </div>
@@ -242,7 +245,9 @@ export function DashboardPage() {
                   <span className="text-xs text-muted-foreground">{hint}</span>
                 </div>
                 <p className="mt-4 text-lg font-bold">
-                  {formatNumber(value)}
+                  {label === "Prêmio por participante"
+                    ? formatCurrency(value)
+                    : formatNumber(value)}
                 </p>
                 <p className="text-sm text-muted-foreground">{label}</p>
               </CardContent>
@@ -288,17 +293,14 @@ export function DashboardPage() {
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
-                    <Badge
-                      variant="secondary"
-                      className="px-2 py-1 text-xs"
-                    >
-                      {data.lastContest.checkedGames} jogo{data.lastContest.checkedGames !== 1 ? 's' : ''} conferido{data.lastContest.checkedGames !== 1 ? 's' : ''}
+                    <Badge variant="secondary" className="px-2 py-1 text-xs">
+                      {data.lastContest.checkedGames} jogo
+                      {data.lastContest.checkedGames !== 1 ? "s" : ""} conferido
+                      {data.lastContest.checkedGames !== 1 ? "s" : ""}
                     </Badge>
-                    <Badge
-                      variant="secondary"
-                      className="px-2 py-1 text-xs"
-                    >
-                      {data.lastContest.gamesWithHits} com acerto{data.lastContest.gamesWithHits !== 1 ? 's' : ''}
+                    <Badge variant="secondary" className="px-2 py-1 text-xs">
+                      {data.lastContest.gamesWithHits} com acerto
+                      {data.lastContest.gamesWithHits !== 1 ? "s" : ""}
                     </Badge>
                     {data.lastContest.quina > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-md border border-blue-500/40 bg-blue-500/20 px-2 py-1 text-xs font-bold uppercase text-blue-300">
@@ -318,7 +320,7 @@ export function DashboardPage() {
                       key={number}
                       className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary ring-1 ring-primary/25"
                     >
-                      {String(number).padStart(2, '0')}
+                      {String(number).padStart(2, "0")}
                     </span>
                   ))}
                 </div>
@@ -330,8 +332,8 @@ export function DashboardPage() {
                   AINDA NÃO EXISTE CONCURSO FINALIZADO
                 </p>
                 <p className="max-w-sm text-sm text-muted-foreground text-center">
-                  Aguardando o administrador cadastrar e finalizar o resultado do
-                  concurso para realizar a conferencia dos jogos.
+                  Aguardando o administrador cadastrar e finalizar o resultado
+                  do concurso para realizar a conferencia dos jogos.
                 </p>
               </div>
             )}
@@ -383,7 +385,7 @@ export function DashboardPage() {
               onClick={() => void refetch()}
               disabled={isFetching}
             >
-              <RefreshCw className={isFetching ? 'animate-spin' : undefined} />
+              <RefreshCw className={isFetching ? "animate-spin" : undefined} />
               Atualizar
             </Button>
           )}
@@ -419,7 +421,7 @@ export function DashboardPage() {
             <div className="grid gap-3">
               {data.games.map((game) => {
                 const canDelete =
-                  game.origin === 'USER' && game.paymentStatus !== 'PAID';
+                  game.origin === "USER" && game.paymentStatus !== "PAID";
                 const hits = game.hits ?? 0;
                 const hitNumbers = game.hitNumbers ?? [];
                 return (
@@ -449,11 +451,13 @@ export function DashboardPage() {
                           return (
                             <span
                               key={number}
-                              className={`flex h-10 w-10 items-center justify-center rounded-full font-semibold text-sm ${isHit
-                                ? 'bg-emerald-500 text-emerald-950 ring-2 ring-emerald-300 font-bold shadow-sm shadow-emerald-500/40'
-                                : 'bg-primary/10 text-primary ring-1 ring-primary/25'}`}
+                              className={`flex h-10 w-10 items-center justify-center rounded-full font-semibold text-sm ${
+                                isHit
+                                  ? "bg-emerald-500 text-emerald-950 ring-2 ring-emerald-300 font-bold shadow-sm shadow-emerald-500/40"
+                                  : "bg-primary/10 text-primary ring-1 ring-primary/25"
+                              }`}
                             >
-                              {String(number).padStart(2, '0')}
+                              {String(number).padStart(2, "0")}
                             </span>
                           );
                         })}
@@ -464,9 +468,7 @@ export function DashboardPage() {
                           Concurso {game.targetContestNumber}
                         </span>
                         <span className="text-sm font-semibold text-primary">
-                          {hits > 0
-                            ? hitsLabel(hits)
-                            : 'Sem acertos no último concurso finalizado'}
+                          {hits > 0 ? hitsLabel(hits) : ""}
                         </span>
                       </div>
 
@@ -482,11 +484,11 @@ export function DashboardPage() {
                         </Button>
                       ) : (
                         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                          {game.paymentStatus === 'PAID'
-                            ? 'Nao pode ser excluido (pago)'
-                            : game.origin === 'AI'
-                              ? 'Jogo gerado pela IA'
-                              : 'Sem exclusao'}
+                          {game.paymentStatus === "PAID"
+                            ? "Nao pode ser excluido (pago)"
+                            : game.origin === "AI"
+                              ? "Jogo gerado pela IA"
+                              : "Sem exclusao"}
                         </span>
                       )}
                     </CardContent>

@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiErrorPayload, LoginResponse } from '@/types/api';
 
-const DEFAULT_API_URL = 'http://localhost:3000/api/v1';
+const DEFAULT_API_URL = 'http://localhost:5173/api/v1';
 
 function resolveBaseUrl(): string {
   const configuredUrl = import.meta.env.VITE_API_URL?.trim() || DEFAULT_API_URL;
