@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useCallback, useRef, useState, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -38,9 +39,111 @@ import {
   formatDate,
   formatDateTime,
 } from '@/utils/format';
+import jsQR from 'jsqr';
 
 export function PaymentDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [scannerMode, setScannerMode] = useState<'camera' | 'file'>('camera');
+  const [scanning, setScanning] = useState(false);
+  const [scannedData, setScannedData] = useState<string | null>(null);
+  const scannerRef = useRef<HTMLDivElement | null>(null);
+  const cameraStopRef = useRef<(() => void) | null>(null);
+
+  const stopScanner = useCallback(() => {
+    if (cameraStopRef.current) {
+      void cameraStopRef.current();
+      cameraStopRef.current = null;
+    }
+    setScanning(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopScanner();
+    };
+  }, [stopScanner]);
+
+  const handleCameraScan = async () => {
+    setScanning(true);
+    try {
+      const Html5Qrcode = await import('html5-qrcode');
+      const elementId = 'qr-scanner-camera';
+      scannerRef.current = document.getElementById(elementId) as HTMLDivElement;
+
+      if (!scannerRef.current) return;
+
+      const Scanner = Html5Qrcode.default as unknown as new (
+        elementId: string
+      ) => {
+        start: (
+          config: { facingMode: string },
+          options: { fps: number; qrbox: number; aspectRatio: number },
+          onDecode: (text: string) => void,
+          onError: (error: string) => void
+        ) => Promise<void>;
+        stop: () => Promise<void>;
+        clear: () => Promise<void>;
+      };
+      const scanner = new Scanner(elementId);
+      cameraStopRef.current = async () => {
+        try {
+          await scanner.stop();
+          await scanner.clear();
+        } catch {}
+        cameraStopRef.current = null;
+      };
+
+      await scanner.start(
+        { facingMode: 'environment' },
+        {
+          fps: 10,
+          qrbox: 250,
+          aspectRatio: 1.0,
+        },
+        (decodedText: string) => {
+          setScannedData(decodedText);
+          void cameraStopRef.current?.();
+        },
+        () => {}
+      );
+    } catch (error) {
+      setScanning(false);
+      setIsScannerOpen(false);
+    }
+  };
+
+  const handleFileScan = async (file: File) => {
+    setScanning(true);
+    try {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setScanning(false);
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(
+          imageData.data,
+          imageData.width,
+          imageData.height
+        );
+        if (code) {
+          setScannedData(code.data);
+        } else {
+          setScanning(false);
+        }
+      };
+      img.src = URL.createObjectURL(file);
+    } catch (error) {
+      setScanning(false);
+    }
+  };
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['participation-payment', id],
@@ -172,15 +275,18 @@ export function PaymentDetailPage() {
                   {data.pix ? (
                     <>
                       <div className="flex flex-col items-center gap-4 rounded-lg border bg-secondary/20 p-4 sm:flex-row sm:items-start">
-                        <div className="flex h-44 w-44 shrink-0 items-center justify-center rounded-lg bg-white p-3">
+                        <div className="flex h-64 w-64 shrink-0 items-center justify-center rounded-lg bg-white p-6">
                           {data.pix.qrCodeImage ? (
                             <img
                               src={data.pix.qrCodeImage}
                               alt="QR Code PIX"
-                              className="h-full w-full object-contain"
+                              className="h-full w-full max-h-full max-w-full"
+                              style={{
+                                imageRendering: 'crisp-edges',
+                              }}
                             />
                           ) : (
-                            <QrCode className="h-16 w-16 text-slate-400" />
+                            <QrCode className="h-24 w-24 text-slate-400" />
                           )}
                         </div>
                         <div className="w-full space-y-2 text-sm">
@@ -207,6 +313,18 @@ export function PaymentDetailPage() {
                             value={data.pix.pixCopyPaste}
                             label="Copiar código"
                           />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setScannerMode('camera');
+                              setIsScannerOpen(true);
+                            }}
+                          >
+                            <QrCode className="h-3 w-3" />
+                            Ler QR Code
+                          </Button>
                         </div>
                       </div>
 
@@ -345,6 +463,93 @@ export function PaymentDetailPage() {
           </div>
         </>
       ) : null}
+
+      {isScannerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setIsScannerOpen(false)}>
+          <div className="relative z-10 w-full max-w-lg mx-4 bg-card p-6 rounded-lg shadow-2xl border" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">Ler QR Code PIX</h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setIsScannerOpen(false)}>
+                <XCircle className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="flex gap-2 mb-4">
+              <Button
+                type="button"
+                variant={scannerMode === 'camera' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setScannerMode('camera')}
+              >
+                Câmera
+              </Button>
+              <Button
+                type="button"
+                variant={scannerMode === 'file' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setScannerMode('file')}
+              >
+                Enviar imagem
+              </Button>
+            </div>
+
+            {scannerMode === 'camera' ? (
+              <div className="space-y-3">
+                <div id="qr-scanner-camera" className="w-full aspect-square bg-secondary/20 rounded-lg flex items-center justify-center">
+                  {scanning ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                      <p className="text-sm text-muted-foreground">Acessando câmera…</p>
+                    </div>
+                  ) : (
+                    <Button type="button" onClick={handleCameraScan}>
+                      <QrCode className="h-4 w-4 mr-2" />
+                      Ativar câmera
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Aponte a câmera para o QR Code PIX. O código será lido
+                  automaticamente.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <label className="block text-sm font-medium mb-2">Selecione uma imagem do QR Code</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileScan(file);
+                  }}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Faça upload de uma foto ou screenshot do QR Code PIX.
+                </p>
+              </div>
+            )}
+
+            {scannedData && (
+              <div className="mt-4 p-4 rounded-lg border border-primary/20 bg-primary/5">
+                <p className="text-sm font-medium mb-1">Código lido:</p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 overflow-hidden text-xs truncate text-primary font-mono">
+                    {scannedData}
+                  </code>
+                  <Button type="button" variant="outline" size="sm" onClick={() => {
+                    navigator.clipboard.writeText(scannedData ?? '');
+                    setScannedData(null);
+                  }}>
+                    Copiar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
