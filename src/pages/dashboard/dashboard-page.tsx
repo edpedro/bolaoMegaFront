@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   CalendarDays,
-  Clock,
   Plus,
   RefreshCw,
   Sparkles,
@@ -118,16 +117,16 @@ export function DashboardPage() {
   const stats: StatCard[] = data
     ? [
         {
-          label: "Participantes",
-          value: data.paidParticipantsCount,
-          hint: "Pagamento confirmado",
-          icon: Users,
-        },
-        {
           label: "Prêmio por participante",
           value: data.prizePerParticipant,
           hint: `R$ 1 bi / ${formatNumber(data.paidParticipantsCount)} pagos`,
           icon: Star,
+        },
+        {
+          label: "Participantes",
+          value: data.paidParticipantsCount,
+          hint: "Pagamento confirmado",
+          icon: Users,
         },
         {
           label: "Combinações registradas",
@@ -140,12 +139,6 @@ export function DashboardPage() {
           value: data.myGamesCount,
           hint: "Vinculados a você",
           icon: Ticket,
-        },
-        {
-          label: "Pendentes de PIX",
-          value: data.awaitingPayment,
-          hint: "Aguardando confirmação",
-          icon: Clock,
         },
       ]
     : [];
@@ -236,7 +229,10 @@ export function DashboardPage() {
       {!isLoading && !isError ? (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {stats.map(({ label, value, hint, icon: Icon }) => (
-            <Card key={label}>
+            <Card
+              key={label}
+              className={label === "Prêmio por participante" ? "border-primary bg-primary/5" : undefined}
+            >
               <CardContent className="p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
