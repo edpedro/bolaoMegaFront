@@ -1,9 +1,18 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiErrorPayload, LoginResponse } from '@/types/api';
 
-const baseURL = (
-  import.meta.env.VITE_API_URL?.trim() || 'http://localhost:3000/api/v1'
-).replace(/\/+$/, '');
+const DEFAULT_API_URL = 'http://localhost:3000/api/v1';
+
+function resolveBaseUrl(): string {
+  const configuredUrl = import.meta.env.VITE_API_URL?.trim() || DEFAULT_API_URL;
+  const normalizedUrl = configuredUrl.replace(/\/+$/, '');
+
+  return normalizedUrl.endsWith('/api/v1')
+    ? normalizedUrl
+    : `${normalizedUrl}/api/v1`;
+}
+
+const baseURL = resolveBaseUrl();
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<LoginResponse | null> | null = null;
