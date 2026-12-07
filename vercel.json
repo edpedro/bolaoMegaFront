@@ -1,3 +1,9 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://mobisaude-bolao-api.kuwnnk.easypanel.host/api/v1/:path*"
+    },
+    { "source": "/(.*)", "destination": "/" }
+  ]
 }
