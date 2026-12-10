@@ -51,6 +51,9 @@ export function NewGamePage() {
   });
 
   const canCreateManualGame = dashboard?.canCreateManualGame ?? true;
+  const restoreParticipationId =
+    dashboard?.pendingManualGameParticipationId ?? null;
+  const isRestore = restoreParticipationId !== null;
 
   if (dashboardLoading) {
     return <FullPageLoader />;
@@ -98,10 +101,18 @@ export function NewGamePage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (numbers: number[]) => participationsService.create(numbers),
+    mutationFn: (numbers: number[]) =>
+      restoreParticipationId
+        ? participationsService.restoreManualGame(numbers)
+        : participationsService.create(numbers),
     onSuccess: (participation) => {
-      toast.success('Participação criada! Agora realize o pagamento via PIX.');
+      toast.success(
+        isRestore
+          ? 'Jogo manual adicionado à participação que já possui o jogo da IA.'
+          : 'Participação criada! Agora realize o pagamento via PIX.',
+      );
       void queryClient.invalidateQueries({ queryKey: ['participations'] });
+      void queryClient.invalidateQueries({ queryKey: ['games'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard', 'me'] });
       navigate(`/payments/${participation.id}`);
     },
@@ -135,7 +146,11 @@ export function NewGamePage() {
     <div className="space-y-6">
       <PageHeader
         title="Novo jogo"
-        description="Monte sua combinação manual e pague via PIX para confirmar a participação."
+        description={
+          isRestore
+            ? 'Escolha as dezenas do seu jogo manual. Elas serão adicionadas à participação que já possui o jogo da IA.'
+            : 'Monte sua combinação manual e pague via PIX para confirmar a participação.'
+        }
         actions={
           <Button asChild variant="outline">
             <Link to="/games">
@@ -145,6 +160,16 @@ export function NewGamePage() {
           </Button>
         }
       />
+
+      {isRestore ? (
+        <Alert>
+          <Sparkles className="h-4 w-4" />
+          <AlertDescription>
+            Você foi liberado para completar seu jogo manual. O jogo da IA já
+            existente será mantido sem alterações.
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -232,13 +257,13 @@ export function NewGamePage() {
                 ) : (
                   <Wand2 className="h-4 w-4" />
                 )}
-                {isSubmitting ? 'Criando...' : 'Criar participação'}
+                {isSubmitting ? 'Criando...' : isRestore ? 'Adicionar jogo manual' : 'Criar participação'}
               </Button>
 
               <p className="text-xs text-muted-foreground">
-                Após criar, você será direcionado para o pagamento via PIX. A
-                geração AI acontece automaticamente após a confirmação do
-                pagamento.
+                {isRestore
+                  ? 'O jogo manual será adicionado à mesma participação do jogo da IA, sem criar uma nova participação.'
+                  : 'Após criar, você será direcionado para o pagamento via PIX. A geração AI acontece automaticamente após a confirmação do pagamento.'}
               </p>
             </CardContent>
           </Card>

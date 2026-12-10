@@ -24,6 +24,14 @@ export const participationsService = {
     return data;
   },
 
+  async restoreManualGame(numbers: number[]): Promise<ParticipationView> {
+    const { data } = await api.post<ParticipationView>(
+      '/participations/restore-manual-game',
+      { numbers },
+    );
+    return data;
+  },
+
   async listMine(
     params: ListMyParticipationsParams = {},
   ): Promise<PaginatedResult<ParticipationView>> {

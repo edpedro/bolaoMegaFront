@@ -4,6 +4,7 @@ import type {
   AdminUserSummary,
   PaginatedResult,
   PublicParticipant,
+  ReleaseManualGameResult,
   Role,
 } from '@/types/api';
 
@@ -68,6 +69,13 @@ export const usersService = {
     const { data } = await api.patch<AdminUserSummary>(
       `/admin/users/${id}/role`,
       { role },
+    );
+    return data;
+  },
+
+  async releaseManualGame(id: string): Promise<ReleaseManualGameResult> {
+    const { data } = await api.post<ReleaseManualGameResult>(
+      `/admin/users/${id}/release-manual-game`,
     );
     return data;
   },

@@ -75,6 +75,7 @@ export interface MyDashboard {
   games: DashboardGame[];
   canCreateManualGame: boolean;
   aiGameGenerated: boolean;
+  pendingManualGameParticipationId: string | null;
 }
 
 export interface ApiErrorPayload {
@@ -337,6 +338,16 @@ export interface AdminUserSummary extends PublicParticipant {
   cpfMasked: string;
   role: Role;
   isActive: boolean;
+  manualGameCreatedAt: string | null;
+  aiGameGeneratedAt: string | null;
+}
+
+export interface ReleaseManualGameResult {
+  userId: string;
+  alreadyReleased: boolean;
+  removedDeletedManualGames: number;
+  manualGameCreatedAt: string | null;
+  aiGameGeneratedAt: string | null;
 }
 
 export interface AdminUserParticipationGame {
