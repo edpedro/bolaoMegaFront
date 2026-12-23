@@ -91,7 +91,9 @@ export function AdminAiGamesPage() {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      toast.success('Planilha com jogos, nomes, CPFs e status exportada.');
+      toast.success(
+        'Planilha com todos os jogos (manual e IA), nomes, CPFs e status exportada.',
+      );
     } catch (exportError) {
       toast.error(getApiErrorMessage(exportError));
     } finally {
@@ -111,7 +113,7 @@ export function AdminAiGamesPage() {
               variant="outline"
               onClick={() => void handleExport()}
               disabled={isExporting}
-              title="Exportar jogos, nomes, CPFs e status (pendente, pago, etc.)"
+              title="Exportar todos os jogos (manuais e IA), nomes, CPFs e status (pendente, pago, etc.)"
             >
               <Download className="h-4 w-4" />
               {isExporting ? 'Exportando...' : 'Exportar Excel'}
