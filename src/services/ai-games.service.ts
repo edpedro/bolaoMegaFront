@@ -21,4 +21,22 @@ export const aiGamesService = {
     );
     return data;
   },
+
+  async exportExcel(
+    params: Omit<ListAiGamesParams, 'page' | 'pageSize'> = {},
+  ): Promise<{ blob: Blob; filename: string }> {
+    const response = await api.get<Blob>('/admin/ai/games/export', {
+      params,
+      responseType: 'blob',
+    });
+    const disposition = response.headers['content-disposition'] as
+      | string
+      | undefined;
+    const match = disposition?.match(/filename="?([^";]+)"?/);
+
+    return {
+      blob: response.data,
+      filename: match?.[1] ?? 'jogos-ia.xlsx',
+    };
+  },
 };

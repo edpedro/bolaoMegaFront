@@ -5,12 +5,14 @@ import {
 } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Download,
   Eye,
   RefreshCw,
   Search,
   Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/shared/empty-state';
 import { NumberBalls } from '@/components/shared/number-balls';
 import { PageHeader } from '@/components/shared/page-header';
@@ -40,6 +42,7 @@ export function AdminAiGamesPage() {
   const [search, setSearch] = useState('');
   const [contest, setContest] = useState('');
   const [page, setPage] = useState(1);
+  const [isExporting, setIsExporting] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, 400);
 
@@ -69,21 +72,59 @@ export function AdminAiGamesPage() {
     placeholderData: keepPreviousData,
   });
 
+  async function handleExport() {
+    setIsExporting(true);
+    try {
+      const { blob, filename } = await aiGamesService.exportExcel({
+        search: debouncedSearch.trim() || undefined,
+        contestNumber:
+          Number.isInteger(contestNumber) && contestNumber > 0
+            ? contestNumber
+            : undefined,
+        sort: 'createdAt:desc',
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Planilha exportada com sucesso.');
+    } catch (exportError) {
+      toast.error(getApiErrorMessage(exportError));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Jogos da IA"
         description="Combinações geradas automaticamente após a confirmação do PIX."
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-          >
-            <RefreshCw className={isFetching ? 'animate-spin' : undefined} />
-            Atualizar
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleExport()}
+              disabled={isExporting}
+            >
+              <Download className="h-4 w-4" />
+              {isExporting ? 'Exportando...' : 'Exportar Excel'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              <RefreshCw className={isFetching ? 'animate-spin' : undefined} />
+              Atualizar
+            </Button>
+          </div>
         }
       />
 
